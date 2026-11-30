@@ -5,8 +5,8 @@
     ./theme.nix
   ];
 
-  xdg.configFile."yazi/plugins" = {
-    source = ./plugins;
-    recursive = true;
-  };
+  # xdg.configFile."yazi/plugins" = {
+  #   source = ./plugins;
+  #   recursive = true;
+  # };
 }

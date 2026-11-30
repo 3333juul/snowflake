@@ -14,49 +14,10 @@ in {
     #package = inputs.yazi.packages.${pkgs.stdenv.hostPlatform.system}.yazi;
 
     settings = {
-      manager = {
-        ratio = [
-          2
-          3
-          3
-        ];
-        sort_by = "natural";
-        sort_sensitive = false;
-        sort_reverse = false;
-        sort_dir_first = true;
-        sort_translit = false;
-        linemode = "none";
-        show_hidden = true;
-        show_symlink = true;
-        scrolloff = 5;
-        mouse_events = [
-          "click"
-          "scroll"
-        ];
-        title_format = "Yazi: {cwd}";
-      };
-
-      preview = {
-        tab_size = 2;
-        max_width = 600;
-        max_height = 900;
-        cache_dir = "";
-        image_filter = "triangle";
-        image_quality = 75;
-        sixel_fraction = 15;
-        ueberzug_scale = 1;
-        ueberzug_offset = [
-          0
-          0
-          0
-          0
-        ];
-      };
-
       opener = {
         edit = [
           {
-            run = "nvim \"$@\"";
+            run = "nvim %s";
             desc = "$EDITOR";
             block = true;
             for = "unix";
@@ -64,19 +25,19 @@ in {
         ];
         open = [
           {
-            run = "xdg-open \"$1\"";
+            run = "xdg-open %s1";
             desc = "Open";
             for = "linux";
           }
         ];
         reveal = [
           {
-            run = "xdg-open \"$(dirname \"$1\")\"";
+            run = "xdg-open %d1";
             desc = "Reveal";
             for = "linux";
           }
           {
-            run = "exiftool \"$1\"; echo \"Press enter to exit\"; read _";
+            run = "exiftool %s1; echo \"Press enter to exit\"; read _";
             block = true;
             desc = "Show EXIF";
             for = "unix";
@@ -84,19 +45,19 @@ in {
         ];
         extract = [
           {
-            run = "ya pub extract --list \"$@\"";
+            run = "ya pub extract --list %s";
             desc = "Extract here";
             for = "unix";
           }
         ];
         play = [
           {
-            run = "mpv --force-window \"$@\"";
+            run = "mpv --force-window %s";
             orphan = true;
             for = "unix";
           }
           {
-            run = "mediainfo \"$1\"; echo \"Press enter to exit\"; read _";
+            run = "mediainfo %s1; echo \"Press enter to exit\"; read _";
             block = true;
             desc = "Show media info";
             for = "unix";
@@ -104,14 +65,14 @@ in {
         ];
         set_wallpaper = [
           {
-            run = "selectwallpaper --path \"$1\"";
+            run = "selectwallpaper --path %s1";
             desc = "Set as wallpaper";
             for = "linux";
           }
         ];
         ripdrag = [
           {
-            run = "${pkgs.ripdrag}/bin/ripdrag -s 100 -H 100 \"$1\"";
+            run = "${pkgs.ripdrag}/bin/ripdrag -s 100 -H 100 %s1";
             desc = "Drag and drop";
             for = "linux";
           }
@@ -121,7 +82,7 @@ in {
       open = {
         rules = [
           {
-            name = "*/";
+            url = "*/";
             use = [
               "edit"
               "open"
@@ -172,7 +133,7 @@ in {
             ];
           }
           {
-            mime = "application/{json,x-ndjson}";
+            mime = "application/{json,ndjson,x-ndjson}";
             use = [
               "edit"
               "reveal"
@@ -188,7 +149,7 @@ in {
             ];
           }
           {
-            mime = "inode/x-empty";
+            mime = "inode/empty";
             use = [
               "edit"
               "reveal"
@@ -196,7 +157,7 @@ in {
             ];
           }
           {
-            name = "*";
+            url = "*";
             use = [
               "open"
               "edit"
@@ -205,171 +166,6 @@ in {
             ];
           }
         ];
-      };
-
-      tasks = {
-        micro_workers = 10;
-        macro_workers = 25;
-        bizarre_retry = 5;
-        image_alloc = 536870912;
-        image_bound = [
-          0
-          0
-        ];
-        suppress_preload = false;
-      };
-
-      input = {
-        cursor_blink = false;
-
-        cd = {
-          title = "Change directory:";
-          origin = "top-center";
-          offset = [
-            0
-            2
-            50
-            3
-          ];
-        };
-
-        create = {
-          title = "Create:";
-          origin = "top-center";
-          offset = [
-            0
-            2
-            50
-            3
-          ];
-        };
-
-        rename = {
-          title = "Rename:";
-          origin = "hovered";
-          offset = [
-            0
-            1
-            50
-            3
-          ];
-        };
-
-        trash = {
-          title = "Move {n} selected file{s} to trash? (y/N)";
-          origin = "top-center";
-          offset = [
-            0
-            2
-            50
-            3
-          ];
-        };
-
-        delete = {
-          title = "Delete {n} selected file{s} permanently? (y/N)";
-          origin = "top-center";
-          offset = [
-            0
-            2
-            50
-            3
-          ];
-        };
-
-        filter = {
-          title = "Filter:";
-          origin = "top-center";
-          offset = [
-            0
-            2
-            50
-            3
-          ];
-        };
-
-        find = {
-          title = [
-            "Find next:"
-            "Find previous:"
-          ];
-          origin = "top-center";
-          offset = [
-            0
-            2
-            50
-            3
-          ];
-        };
-
-        search = {
-          title = "Search via {n}:";
-          origin = "top-center";
-          offset = [
-            0
-            2
-            50
-            3
-          ];
-        };
-
-        shell = {
-          title = [
-            "Shell:"
-            "Shell (block):"
-          ];
-          origin = "top-center";
-          offset = [
-            0
-            2
-            50
-            3
-          ];
-        };
-
-        overwrite = {
-          title = "Overwrite an existing file? (y/N)";
-          origin = "top-center";
-          offset = [
-            0
-            2
-            50
-            3
-          ];
-        };
-
-        quit = {
-          title = "{n} task{s} running, sure to quit? (y/N)";
-          origin = "top-center";
-          offset = [
-            0
-            2
-            50
-            3
-          ];
-        };
-
-        select = {
-          open_title = "Open with:";
-          open_origin = "hovered";
-          open_offset = [
-            0
-            1
-            50
-            7
-          ];
-        };
-      };
-
-      which = {
-        sort_by = "none";
-        sort_sensitive = false;
-        sort_reverse = false;
-        sort_translit = false;
-      };
-
-      log = {
-        enabled = false;
       };
     };
   };

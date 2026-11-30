@@ -2,24 +2,24 @@
   inherit (osConfig.garden.environment) flakePath;
 in {
   programs.yazi.keymap = {
-    manager.prepend_keymap = [
+    mgr.prepend_keymap = [
       {
         on = ["<C-s>"];
-        run = "shell --confirm 'yazi-dir'";
+        run = "shell --interactive -- yazi-dir";
         desc = "Preview all images in the current directory with rofi";
       }
       {
         on = ["I"];
-        run = "shell --confirm 'imgv'";
+        run = "shell --interactive -- imgv";
         desc = "Preview all images in the current directory with vimiv";
-        # run = "shell --confirm 'pqiv --auto-montage-mode .'";
+        # run = "shell --interactive -- pqiv --auto-montage-mode .";
         # desc = "Preview all images in the current directory with pqiv";
-        # run = "shell --confirm 'swayimg --gallery '$(pwd)''";
+        # run = "shell --interactive -- swayimg --gallery .";
         # desc = "Preview all images in the current directory with swayimg";
       }
       {
         on = ["T"];
-        run = "shell --confirm 'rofi-gridview'";
+        run = "shell --interactive -- rofi-gridview";
         desc = "Preview all images in the current directory with rofi";
       }
       {
