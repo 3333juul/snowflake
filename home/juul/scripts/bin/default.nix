@@ -21,7 +21,6 @@
     man-zathura = ./man-zathura;
     ocr = ./ocr;
     organize-downloads = ./organize-downloads;
-    powermenu = ./powermenu;
     quicklinks = ./quicklinks;
     repoctl = ./repoctl;
     rofi-bluetooth = ./rofi-bluetooth;
@@ -30,6 +29,11 @@
     s-img = ./s-img;
     selectwall = ./selectwall;
     yazi-dir = ./yazi-dir;
+  } // {
+    powermenu = pkgs.writeShellScriptBin "powermenu" ''
+      launcher=${if osConfig.garden.programs.defaults.launcher == "rofi" then "rofi" else "tofi"}
+      ${builtins.readFile ./powermenu}
+    '';
   };
 in {
   config = mkIf cfg.enable {

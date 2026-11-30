@@ -1,28 +1,22 @@
 #!/usr/bin/env bash
 
-DIR="$HOME/.config"
-ROFI_DIR="$DIR/rofi"
-ROFI_THEME_DIR="$ROFI_DIR/themes"
-ROFI_BIN_DIR="$FLAKE/home/juul/scripts/bin"
-
-rofi="rofi -theme $ROFI_THEME_DIR/powermenu.rasi -p "PowerMenu" -dmenu -selected-row 2"
-tofi="tofi --width 250 --height 150"
+case ${launcher:-tofi} in
+rofi)
+  rofi_theme_dir="${XDG_CONFIG_HOME:-$HOME/.config}/rofi/themes"
+  menu=(rofi -dmenu -theme "$rofi_theme_dir/powermenu.rasi" -p PowerMenu -selected-row 2)
+  confirmation=(rofi -dmenu -i -no-fixed-num-lines -theme "$rofi_theme_dir/confirm.rasi" -p 'Are you sure?')
+  ;;
+tofi)
+  menu=(tofi --width 250 --height 150)
+  confirmation=(tofi --width 250 --height 100 --prompt-text='Are you sure? ' --history=false --require-match=true --auto-accept-single=false)
+  ;;
+esac
 
 # Confirmation dialog
 confirm() {
-  ans=$($ROFI_BIN_DIR/confirm)
-  case $ans in
-  yes | y)
-    return 0
-    ;;
-  no | n | '')
-    exit 0
-    ;;
-  *)
-    rofi -theme $ROFI_THEME_DIR/askpass.rasi -e "Options  -  yes / y / no / n"
-    exit 0
-    ;;
-  esac
+  local answer
+  answer=$(printf '%s\n' no yes | "${confirmation[@]}") || exit 0
+  [[ $answer == yes || $answer == y ]] || exit 0
 }
 
 # Options
@@ -32,9 +26,7 @@ lock="LOCK"
 shutdown="SHUTDOWN"
 logout="LOGOUT"
 
-options="$suspend\n$reboot\n$lock\n$shutdown\n$logout"
-
-chosen=$(echo -e "$options" | $tofi)
+chosen=$(printf '%s\n' "$suspend" "$reboot" "$lock" "$shutdown" "$logout" | "${menu[@]}") || exit 0
 
 case $chosen in
 $suspend)
