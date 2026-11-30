@@ -9,35 +9,29 @@ Process:
   -> word whose center is closest to the cursor
   -> translation using the offline sdcv dictionary
   -> copy the recognized word to the clipboard
-  -> display the result in a Kitty terminal
+  -> display the result in a reusable GTK window
 
 Requirements:
   - mmsg
   - grim
   - tesseract
-  - python-pytesseract
   - python-pillow
   - sdcv
   - StarDict dictionary for sdcv
   - wl-copy
-  - kitty
+  - GTK 4 and PyGObject
 """
 
-import errno
+import csv
 import io
 import json
-import os
 import subprocess
 import sys
-import time
 
 from PIL import Image
-import pytesseract
 
 
 REGION_SIZE = 160
-TESS_CONFIG = "--oem 1 --psm 11"
-FIFO_PATH = "/tmp/translate_term.fifo"
 
 
 # --- kursor / screenshot / OCR ----------------------------------------------
@@ -95,10 +89,19 @@ def perform_ocr(image):
     # czarne tlo/biale znaki lub odwrotnie zależnie od obrazu.
     image = image.point(lambda p: 255 if p > 128 else 0)
 
-    return pytesseract.image_to_data(
-        image,
-        config=TESS_CONFIG,
-        output_type=pytesseract.Output.DICT,
+    png = io.BytesIO()
+    image.save(png, format="PNG")
+    result = subprocess.run(
+        ["tesseract", "stdin", "stdout", "--oem", "1", "--psm", "11", "tsv"],
+        input=png.getvalue(),
+        capture_output=True,
+        check=True,
+    )
+
+    return csv.DictReader(
+        io.StringIO(result.stdout.decode("utf-8")),
+        delimiter="\t",
+        quoting=csv.QUOTE_NONE,
     )
 
 
@@ -108,20 +111,14 @@ def find_center_text(data, region_size):
     best_dist = float("inf")
     best_text = ""
 
-    for text, x, y, w, h in zip(
-        data["text"],
-        data["left"],
-        data["top"],
-        data["width"],
-        data["height"],
-    ):
-        text = text.strip()
+    for row in data:
+        text = row["text"].strip()
 
         if not text:
             continue
 
-        cx = x + w / 2
-        cy = y + h / 2
+        cx = int(row["left"]) + int(row["width"]) / 2
+        cy = int(row["top"]) + int(row["height"]) / 2
 
         dist = (cx - center) ** 2 + (cy - center) ** 2
 
@@ -150,7 +147,7 @@ def sdcv_lookup(word):
                 "sdcv",
                 "-n",
                 "--utf8-output",
-                "--color",
+                "--",
                 word,
             ],
             capture_output=True,
@@ -194,85 +191,56 @@ def translate_text(text):
     return sdcv_lookup(word)
 
 
-# --- wynik w ponownie wykorzystywanym terminalu ------------------------------
+# --- okno z wynikiem --------------------------------------------------------
 
-def terminal_is_open():
-    result = subprocess.run(
-        [
-            "pgrep",
-            "-f",
-            f"tail -f -n 0 {FIFO_PATH}",
-        ],
-        capture_output=True,
+def show_result(message, word=None):
+    import gi
+
+    gi.require_version("Gtk", "4.0")
+    from gi.repository import Gio, Gtk
+
+    class LookupApplication(Gtk.Application):
+        def do_startup(self):
+            Gtk.Application.do_startup(self)
+            close = Gio.SimpleAction.new("close", None)
+            close.connect("activate", lambda *_: self.quit())
+            self.add_action(close)
+            self.set_accels_for_action("app.close", ["Escape"])
+
+        def do_command_line(self, command):
+            word, message = json.loads(command.get_arguments()[1])
+            window = self.get_active_window()
+
+            if window is None:
+                window = Gtk.ApplicationWindow(
+                    application=self,
+                    default_width=560,
+                    default_height=360,
+                )
+                self.text_view = Gtk.TextView(
+                    editable=False,
+                    wrap_mode=Gtk.WrapMode.WORD_CHAR,
+                    top_margin=12,
+                    bottom_margin=12,
+                    left_margin=16,
+                    right_margin=16,
+                )
+                scroll = Gtk.ScrolledWindow(child=self.text_view)
+                window.set_child(scroll)
+
+            window.set_title(f"OCR Lookup — {word}" if word else "OCR Lookup")
+            buffer = self.text_view.get_buffer()
+            buffer.set_text(message)
+            buffer.place_cursor(buffer.get_start_iter())
+            self.text_view.scroll_to_mark(buffer.get_insert(), 0, True, 0, 0)
+            window.present()
+            return 0
+
+    app = LookupApplication(
+        application_id="org.snowflake.OcrLookup",
+        flags=Gio.ApplicationFlags.HANDLES_COMMAND_LINE,
     )
-
-    return result.returncode == 0
-
-
-def open_terminal():
-    if os.path.exists(FIFO_PATH):
-        os.remove(FIFO_PATH)
-
-    os.mkfifo(FIFO_PATH)
-
-    subprocess.Popen(
-        [
-            "kitty",
-            "--class",
-            "floatingterm",
-            "-e",
-            "tail",
-            "-f",
-            "-n",
-            "0",
-            FIFO_PATH,
-        ],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
-
-
-def send_to_terminal(message, timeout=4):
-    deadline = time.time() + timeout
-    fd = None
-
-    while time.time() < deadline:
-        try:
-            fd = os.open(
-                FIFO_PATH,
-                os.O_WRONLY | os.O_NONBLOCK,
-            )
-            break
-
-        except OSError as e:
-            if e.errno == errno.ENXIO:
-                # Nikt jeszcze nie czyta z FIFO - czekamy.
-                time.sleep(0.05)
-                continue
-
-            raise
-
-    if fd is None:
-        raise RuntimeError(
-            "Terminal nie odpowiedzial na czas"
-        )
-
-    with os.fdopen(fd, "w") as f:
-        f.write(message + "\n")
-
-
-def show_result(message):
-    """
-    Jesli terminal z poprzedniego uruchomienia nadal istnieje,
-    dopisujemy wynik do niego.
-
-    Jesli nie - otwieramy nowy terminal Kitty.
-    """
-
-    if not terminal_is_open():
-        open_terminal()
-
-    send_to_terminal(message)
+    return app.run(["ocr-lookup", json.dumps([word, message])])
 
 
 # --- schowek ------------------------------------------------------------------
@@ -307,10 +275,7 @@ def main():
     )
 
     if not closest_text:
-        print("Nie znaleziono tekstu przy kursorze")
-        return
-
-    print(f"Znaleziony tekst: {closest_text}")
+        return show_result("Nie znaleziono tekstu przy kursorze.")
 
     # 5. Tlumaczenie TYLKO przez sdcv
     translated_text = translate_text(closest_text)
@@ -318,24 +283,16 @@ def main():
     if not translated_text:
         translated_text = "Brak wyniku w sdcv."
 
-    print(f"Tlumaczenie: {translated_text}")
-
     # 6. Kopiuj znalezione slowo do schowka
     copy_to_clipboard(closest_text)
 
-    # 7. Pokaz wynik w Kitty
-    header = closest_text
-
-    show_result(
-        f"{header}\n"
-        f"{'-' * len(header)}\n"
-        f"{translated_text}"
-    )
+    # 7. Pokaż wynik w oknie GTK
+    return show_result(translated_text, closest_text)
 
 
 if __name__ == "__main__":
     try:
-        main()
+        sys.exit(main())
 
     except Exception as e:
         print(

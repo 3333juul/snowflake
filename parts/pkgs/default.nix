@@ -10,6 +10,8 @@
       memos = callPackage ./memos.nix {};
       somewm = callPackage ./somewm.nix {};
       vocabsieve = callPackage ./vocabsieve.nix {};
+    } // pkgs.lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+      ocr-lookup = callPackage ../../apps/ocr-lookup {};
     };
   };
 }
