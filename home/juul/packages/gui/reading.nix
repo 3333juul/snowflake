@@ -21,6 +21,8 @@ in {
     (optionals guiEnabled [
       # pdf reader
       pkgs.evince
+      # epub reader
+      pkgs.foliate
     ])
 
     [
