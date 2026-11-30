@@ -1,4 +1,7 @@
 {
+  lib,
+  mangoPackage,
+}: {
   "hyprland/workspaces" = {
     format = "{name}";
     on-click-release = "activate";
@@ -245,5 +248,7 @@
     exec-if = "which waybar-lyric";
     exec = "waybar-lyric --quiet";
     on-click = "waybar-lyric play-pause";
+  } // lib.optionalAttrs (mangoPackage != null) {
+    on-click-middle = "${mangoPackage}/bin/mmsg dispatch toggle_named_scratchpad,spotify,none,spotify";
   };
 }

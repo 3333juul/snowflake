@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   lib,
   inputs,
@@ -12,7 +13,13 @@
   inherit (osConfig.garden.programs) defaults;
 
   cfg = osConfig.garden.programs;
-  modules = import ./modules.nix;
+  modules = import ./modules.nix {
+    inherit lib;
+    mangoPackage =
+      if desktop == "mango"
+      then config.wayland.windowManager.mango.package
+      else null;
+  };
   desktop = osConfig.garden.environment.desktop.type;
 in {
   imports = [
