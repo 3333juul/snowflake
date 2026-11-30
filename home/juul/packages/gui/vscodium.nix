@@ -19,26 +19,25 @@
 in {
   programs.vscode = mkIf cfg.vscodium.enable {
     enable = true;
-    package = pkgs.vscodium;
 
     profiles.default = {
       extensions = with pkgs.vscode-extensions; [
         # nix language
         bbenoist.nix
         # nix-shell suport
-        arrterian.nix-env-selector
+        # arrterian.nix-env-selector
         # python
         # ms-python.python # broken
         # C/C++
-        ms-vscode.cpptools
+        #ms-vscode.cpptools
         # OCaml
-        ocamllabs.ocaml-platform
+        #ocamllabs.ocaml-platform
         # Color theme
         jdinhlife.gruvbox
         # sainnhe.gruvbox-material
         jonathanharty.gruvbox-material-icon-theme
         # nvim
-        asvetliakov.vscode-neovim
+        #asvetliakov.vscode-neovim
         # alejandra
         kamadorueda.alejandra
       ];
@@ -55,8 +54,8 @@ in {
         "editor.fontSize" = 16;
         "workbench.colorTheme" = "Gruvbox Dark Hard";
         "workbench.iconTheme" = "gruvbox-material-icon-theme";
-        "material-icon-theme.folders.theme" = "classic";
-        "vsicons.dontShowNewVersionMessage" = true;
+        #"material-icon-theme.folders.theme" = "classic";
+        #"vsicons.dontShowNewVersionMessage" = true;
         "explorer.confirmDragAndDrop" = false;
         "editor.fontLigatures" = true;
         "editor.minimap.enabled" = true;
