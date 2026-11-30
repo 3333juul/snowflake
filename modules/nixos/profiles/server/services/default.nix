@@ -1,5 +1,6 @@
 {
   imports = [
+    ./bookorbit.nix
     ./freshrss.nix
     ./mc-server.nix
     ./memos.nix
